@@ -1,60 +1,60 @@
 # Social Distance Analyzer
 
-Real-time computer-vision application that detects people in images/video and flags pairs whose **image-space distance** falls below a configurable threshold.
+![CI](https://github.com/Parag-Pardhi/Social-distance-detection/actions/workflows/ci.yml/badge.svg) ![Python](https://img.shields.io/badge/python-3.11-blue)
 
-> Important: distance is measured in pixels unless the camera is calibrated. It is not a physical-meter measurement by default.
+A command-line tool that finds people in an image, video or webcam feed with YOLO, and highlights pairs who are closer together than a distance you set.
 
-## Features
-- YOLO person detection with Ultralytics
-- Image and video inference
-- Configurable distance threshold
-- Visual violation alerts and pair connections
-- CSV-style summary output in the CLI
-- Reusable distance-analysis module
-- Unit tests for core geometry
+Distance is measured in **pixels**, not metres. Real distances would need a calibrated camera.
 
-## Architecture
-`Video/Image → YOLO Person Detection → Centroid Extraction → Pairwise Distance Analysis → Violation Overlay`
+## How it works
 
-## Run locally
+```mermaid
+flowchart LR
+    A[Image, video or webcam] --> B[YOLO person detection]
+    B --> C[Centre of each person]
+    C --> D[Distance between every pair]
+    D --> E[Close pairs drawn in red]
+```
+
+The distance logic is separate from the detector, in `social_distance/distance.py`, so it can be tested without a model or a video.
+
+## Quick start
+
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
+git clone https://github.com/Parag-Pardhi/Social-distance-detection.git
+cd Social-distance-detection
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python app.py --source path/to/video.mp4 --output outputs/annotated.mp4 --threshold 120
+
+python app.py --source path/to/video.mp4 --output outputs/annotated.mp4
+python app.py --source 0        # webcam, press q to quit
 ```
 
-For a webcam:
-```bash
-python app.py --source 0 --threshold 120
-```
+The YOLO model is downloaded on the first run. The tool saves an annotated video and prints how many frames and close pairs it found.
 
-The first YOLO run downloads the selected model automatically. Use `--model yolov8n.pt` for the lightweight default.
+| Option | Default | Meaning |
+|---|---|---|
+| `--source` | `0` | Video path, image path or webcam number |
+| `--output` | `outputs/annotated.mp4` | Where to save the annotated video |
+| `--threshold` | `120` | Minimum distance in pixels |
+| `--confidence` | `0.35` | Minimum confidence for a detected person |
+| `--model` | `yolov8n.pt` | YOLO model or weights file |
 
-## Test
+## Testing
+
 ```bash
 pytest -q
 ```
 
-## Project structure
-```text
-app.py
-social_distance/
-  __init__.py
-  detector.py
-  distance.py
-tests/
-  test_distance.py
-requirements.txt
-.gitignore
-```
+The tests cover the distance calculation, the threshold and input validation. CI runs them on every push. Detection accuracy has not been measured.
 
 ## Limitations
-- Pixel distance is perspective-dependent.
-- Accurate real-world distance requires camera calibration and a ground-plane transform.
-- Detection quality depends on lighting, occlusion, camera angle, and model choice.
-- This project is intended for engineering/portfolio demonstration, not safety-critical deployment.
 
-## Technologies
-Python · OpenCV · Ultralytics YOLO · NumPy · Pytest
+- Two people can look close in the image while standing far apart, because pixel distance ignores depth. A ground-plane transform would fix this.
+- The count is of close pairs per frame, so the same pair is counted again in every frame.
+- Results depend on lighting, camera angle, people blocking each other and the model used.
+- This is a learning project and is not suitable for safety decisions.
+
+## Built with
+
+Python, OpenCV, Ultralytics YOLO, NumPy, Pytest
